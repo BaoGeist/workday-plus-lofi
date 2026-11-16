@@ -167,6 +167,7 @@ th{font-weight:500;color:var(--ink-soft);font-size:12px;text-transform:uppercase
     <select id="jump"></select>
   </label>
   <button class="tbtn" id="t-notes" aria-pressed="true">Facilitator notes</button>
+  <button class="tbtn" id="t-fill" aria-pressed="false" title="Off: clicking a field shows what to type. On: clicking an empty field fills it in.">Auto-fill fields</button>
   <button class="tbtn" id="t-later" title="Signs the user out and moves the story six months ahead">Skip ahead 6 months</button>
   <button class="tbtn" id="t-reset" title="Start over with a blank user, for the next participant">Reset for next participant</button>
 </div>
@@ -244,7 +245,7 @@ const NOTES = {
   signup:{h:"Create a profile, once",f:"Storyboard frame 1",li:[
     "One account for every company on Workday++. No separate login per employer.",
     "Task cue: “You've found a job you like. Make an account.”",
-    "Clicking a field shows what to type underneath it. Testers type it themselves.",
+    "Clicking a field shows what to type underneath it. Turn on “Auto-fill fields” in the toolbar to fill fields in with one click instead.",
     "Watch: do they understand this replaces per-company accounts?"]},
   signin:{h:"Same login, months later",f:"Storyboard frame 8",li:[
     "The returning user signs in with the same email and password from frame 1.",
@@ -289,7 +290,7 @@ const NOTES = {
 
 /* ---------- state ---------- */
 let S;
-function fresh(){return {screen:"signup",notes:S?S.notes:true,signedIn:false,later:false,acct:null,form:{},resumes:[],noResume:false,
+function fresh(){return {screen:"signup",notes:S?S.notes:true,autofill:S?S.autofill:false,signedIn:false,later:false,acct:null,form:{},resumes:[],noResume:false,
   prof:{},bank:{},apps:{},cur:null,q:"",loc:"All",sel:"google",editing:null,err:{},parsing:false,welcome:false};}
 S = fresh();
 let uid = 1;
@@ -574,6 +575,8 @@ function render(){
   const j=S.cur?J(S.cur):null;
   if($("url")) $("url").textContent = "workdayplus.app/" + ({signup:"join",signin:"sign-in",resume:"profile/resume",review:"profile/check",jobs:"jobs",apps:"my-applications",profile:"profile",done:"apply/"+(j?.id||"")+"/sent"}[S.screen] || "apply/"+(j?.id||"")+"/step-"+S.screen.slice(4));
   $("jump").value=S.screen;
+  $("t-fill").setAttribute("aria-pressed",S.autofill);
+  document.querySelectorAll("#app [placeholder^='Click to']").forEach(el=>{ el.placeholder = el.tagName==="TEXTAREA" ? (S.autofill?"Click to fill in your answer":"Click to see a suggested answer") : (S.autofill?"Click to fill in":"Click to see what to type"); });
   // notes
   const n=NOTES[S.screen];
   $("stage").classList.toggle("nonotes",!S.notes);
@@ -679,9 +682,20 @@ function showHint(t){
   h.classList.toggle("ok",ok);
   h.innerHTML = ok ? "✓ Looks good" : 'Type: <b>'+esc(v)+'</b>';
 }
-document.addEventListener("focusin",e=>{ if(e.target.matches?.("input.inp,textarea.inp")) showHint(e.target); });
+function autoFill(t){
+  if(t.value) return;
+  const v=hintFor(t)??(t.dataset?.pf?TRUTH[t.dataset.pf]:null); if(v==null) return;
+  t.value=v;
+  if(t.id.startsWith("su-")) S.form[t.id.slice(3)]=v;
+  else if(t.id==="si-email") S.form.siemail=v;
+  else if(t.id==="si-password") S.form.sipassword=v;
+  else if(t.dataset.pf){ S.prof[t.dataset.pf]={v,src:"you"}; t.classList.add("edit"); }
+  else if(t.dataset.q){ app().ans[t.dataset.q]={v,src:"you"}; t.classList.add("edit"); }
+  t.parentElement.querySelector(".err")?.remove();
+}
+document.addEventListener("focusin",e=>{ const t=e.target; if(!t.matches?.("input.inp,textarea.inp")) return; if(S.autofill) autoFill(t); else showHint(t); });
 document.addEventListener("focusout",e=>{ const h=e.target.parentElement?.querySelector?.(".typehint"); if(h&&!h.classList.contains("ok")) h.remove(); });
-document.addEventListener("input",e=>{ if(e.target.matches?.("input.inp,textarea.inp")) showHint(e.target); });
+document.addEventListener("input",e=>{ if(!S.autofill && e.target.matches?.("input.inp,textarea.inp")) showHint(e.target); });
 document.addEventListener("input",e=>{
   const t=e.target, d=t.dataset;
   if(d.pf){ S.prof[d.pf]={v:t.value,src:"you"}; t.classList.remove("auto"); t.classList.add("edit"); const fl=t.parentElement.querySelector(".flag"); if(fl) fl.remove(); }
@@ -701,6 +715,7 @@ document.addEventListener("change",e=>{
 $("jump").innerHTML = SCREENS.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
 $("jump").addEventListener("change",e=>A.jump({to:e.target.value}));
 $("t-notes").addEventListener("click",()=>{S.notes=!S.notes;render();});
+$("t-fill").addEventListener("click",()=>{S.autofill=!S.autofill;render();toast(S.autofill?"Auto-fill on: clicking an empty field fills it in.":"Auto-fill off: clicking a field shows what to type.");});
 $("t-reset").addEventListener("click",()=>{S=fresh();uid=1;render();toast("Reset. Ready for the next participant.");});
 $("t-later").addEventListener("click",()=>{ if(!S.acct) seed("jobs"); S.later=true; S.signedIn=false; S.form={}; go("signin"); toast("Six months have passed. The user signs back in."); });
 render();
