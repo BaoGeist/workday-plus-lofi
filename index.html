@@ -6,163 +6,150 @@
 <title>Workday++ Lo-Fi Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: sketchbook page; a hand-drawn browser frame holds the app, a sticky-note column holds facilitator notes.
-   Ink code from the storyboard: red = filled in for you, blue = changed by you, green = done. */
+/* Layout: neutral greyscale app in a bordered window; a quiet notes column on the right for facilitators.
+   Colour is used only for meaning: red = filled in for you, blue = changed by you, green = done. */
 :root{
-  --paper:#fbfbf7; --grid:rgba(40,60,100,.07); --ink:#23262c; --ink-soft:#626875;
-  --line:#2b2e35; --fill:#efefe9; --auto:#c42b2b; --edit:#1c66c9; --ok:#2b8a52;
-  --note:#fff1a6; --note-ink:#3b3410; --warn:#a85d00;
-  --hand:"Patrick Hand","Comic Sans MS","Segoe Print",cursive;
-  --script:"Caveat","Patrick Hand","Segoe Print",cursive;
+  --bg:#f4f5f7; --surface:#ffffff; --ink:#1d2129; --ink-soft:#646b78; --line:#cfd3da; --line-strong:#9aa1ad;
+  --fill:#eceef1; --auto:#b42318; --edit:#175cd3; --ok:#18794e; --warn:#a15c07; --btn:#1d2129; --btn-ink:#ffffff;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#1c1f23; --grid:rgba(255,255,255,.05); --ink:#e9e6dd; --ink-soft:#a5a9b2;
-  --line:#d8d4c8; --fill:#2a2e34; --auto:#ff7a70; --edit:#6fb1ff; --ok:#62d394;
-  --note:#4a4322; --note-ink:#f5ecb6; --warn:#ffb35c; color-scheme:dark}}
+  --bg:#15171b; --surface:#1d2026; --ink:#e8eaee; --ink-soft:#9ba2ae; --line:#343944; --line-strong:#5b6270;
+  --fill:#262a31; --auto:#ff8a80; --edit:#7cb4ff; --ok:#5fd39a; --warn:#f5b759; --btn:#e8eaee; --btn-ink:#15171b; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#1c1f23; --grid:rgba(255,255,255,.05); --ink:#e9e6dd; --ink-soft:#a5a9b2;
-  --line:#d8d4c8; --fill:#2a2e34; --auto:#ff7a70; --edit:#6fb1ff; --ok:#62d394;
-  --note:#4a4322; --note-ink:#f5ecb6; --warn:#ffb35c; color-scheme:dark}
+  --bg:#15171b; --surface:#1d2026; --ink:#e8eaee; --ink-soft:#9ba2ae; --line:#343944; --line-strong:#5b6270;
+  --fill:#262a31; --auto:#ff8a80; --edit:#7cb4ff; --ok:#5fd39a; --warn:#f5b759; --btn:#e8eaee; --btn-ink:#15171b; color-scheme:dark}
 
 *{box-sizing:border-box}
-body{background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.35;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:24px 24px;
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px dashed var(--edit);outline-offset:2px}
-h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
-.sk{border:2px solid var(--line);border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
-.sk2{border:2px solid var(--line);border-radius:14px 225px 14px 255px/255px 14px 225px 14px}
+:focus-visible{outline:2px solid var(--edit);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance;letter-spacing:-.01em}
+.sk,.sk2{border:1px solid var(--line);border-radius:10px}
 
-/* toolbar */
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;max-width:1240px;margin:0 auto 12px;padding:8px 0;border-bottom:2px dashed var(--ink-soft)}
-.bar h1{font-family:var(--script);font-size:30px;font-weight:700;margin-right:auto}
-.bar label{color:var(--ink-soft);font-size:16px;display:flex;gap:6px;align-items:center}
-.bar select{background:var(--paper);border:2px solid var(--line);border-radius:8px;padding:2px 6px;max-width:220px}
-.tbtn{background:transparent;border:2px dashed var(--ink-soft);border-radius:10px;padding:2px 10px;cursor:pointer;color:var(--ink-soft)}
-.tbtn:hover{color:var(--ink);border-color:var(--ink)}
-.tbtn[aria-pressed="true"]{border-style:solid;color:var(--ink);border-color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;max-width:1240px;margin:0 auto 14px;padding:6px 0 12px;border-bottom:1px solid var(--line)}
+.bar h1{font-size:16px;margin-right:auto}
+.bar label{color:var(--ink-soft);font-size:13px;display:flex;gap:6px;align-items:center}
+.bar select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 6px;max-width:220px}
+.tbtn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--ink-soft);font-size:13px}
+.tbtn:hover{color:var(--ink);border-color:var(--line-strong)}
+.tbtn[aria-pressed="true"]{color:var(--ink);background:var(--fill)}
 
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;max-width:1240px;margin:0 auto;align-items:start}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;max-width:1240px;margin:0 auto;align-items:start}
 .stage.nonotes{grid-template-columns:minmax(0,1fr)}
 @media (max-width:920px){.stage{grid-template-columns:minmax(0,1fr)}}
 
-/* browser frame */
-.win{background:var(--paper);min-width:0}
-.chrome{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:2px solid var(--line)}
-.dot{width:12px;height:12px;border:2px solid var(--line);border-radius:50%}
-.url{flex:1;min-width:0;border:2px solid var(--line);border-radius:20px;padding:0 12px;font-size:15px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.apphead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 18px;border-bottom:2px solid var(--line)}
-.logo{font-size:26px;margin-right:auto}
-.logo b{font-weight:400;border:2px solid var(--line);border-radius:50%;padding:0 6px;margin-right:4px}
-.nav{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;padding:2px 0;font-size:18px}
-.nav.on{border-bottom-color:var(--ink)}
-.body{padding:20px 22px 28px;min-height:520px}
-@media (max-width:520px){.body{padding:16px 12px 22px}}
+.win{background:var(--surface);min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.apphead{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--line)}
+.logo{font-size:17px;font-weight:600;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--btn);color:var(--btn-ink);font-size:14px}
+.nav{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;padding:6px 0;color:var(--ink-soft);font-size:14px}
+.nav:hover{color:var(--ink)}
+.nav.on{border-bottom-color:var(--ink);color:var(--ink);font-weight:500}
+.body{padding:26px 26px 32px;min-height:520px}
+@media (max-width:520px){.body{padding:18px 14px 24px}}
 
-/* building blocks */
-.title{font-size:32px;margin-bottom:4px}
-.sub{color:var(--ink-soft);margin:0 0 16px}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.title{font-size:24px;margin-bottom:4px}
+.sub{color:var(--ink-soft);margin:0 0 18px;max-width:65ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .col2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
 @media (max-width:700px){.col2{grid-template-columns:minmax(0,1fr)}}
 .form{display:grid;gap:12px;max-width:520px}
 .fld{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:center}
 @media (max-width:520px){.fld{grid-template-columns:minmax(0,1fr)}}
-.fld>label,.lab{font-size:18px}
-.inp{width:100%;min-width:0;background:transparent;border:2px solid var(--line);border-radius:6px 12px 8px 10px;padding:4px 10px}
-textarea.inp{min-height:76px;resize:vertical}
+.fld>label,.lab{font-size:14px;font-weight:500}
+.inp{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:7px 10px}
+.inp:focus{border-color:var(--edit)}
+textarea.inp{min-height:80px;resize:vertical}
 .inp.auto{color:var(--auto)} .inp.edit{color:var(--edit)}
-.btn{background:var(--paper);border:2px solid var(--line);border-radius:255px 14px 225px 14px/14px 225px 14px 255px;padding:4px 18px;cursor:pointer;font-size:19px}
+.btn{background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:7px 16px;cursor:pointer;font-weight:500}
 .btn:hover{background:var(--fill)}
-.btn.main{border-width:3px;font-size:20px}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-.link{background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
-.helper{background:transparent;border:2px dashed var(--ink-soft);color:var(--ink-soft);border-radius:10px;padding:2px 10px;cursor:pointer;font-size:16px}
-.helper::before{content:"✎ prototype helper · ";font-family:var(--script);font-size:17px}
-.err{color:var(--auto);font-size:16px}
-.hint{color:var(--ink-soft);font-size:16px}
-.flag{color:var(--warn);font-size:16px}
+.btn.main{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.main:hover{opacity:.88}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.link{background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:14px}
+.helper{background:transparent;border:1px dashed var(--line-strong);color:var(--ink-soft);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}
+.helper::before{content:"Test helper · ";font-weight:600}
+.err{color:var(--auto);font-size:13px;margin-top:3px}
+.hint{color:var(--ink-soft);font-size:13px}
+.flag{color:var(--warn);font-size:13px;margin-top:3px}
 .ac{color:var(--auto)} .ed{color:var(--edit)} .okc{color:var(--ok)}
-.tag{font-size:14px;border:1.5px solid currentColor;border-radius:10px;padding:0 6px;white-space:nowrap}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;margin-bottom:14px;padding:6px 12px}
-.box{padding:14px 16px}
-.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-top:18px}
+.tag{font-size:11px;font-weight:500;border:1px solid currentColor;border-radius:999px;padding:0 7px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-bottom:16px;padding:8px 12px;background:var(--fill);border:none}
+.box{padding:16px 18px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:20px}
 .actions.left{justify-content:flex-start}
-.sep{border:none;border-top:2px dashed var(--ink-soft);margin:18px 0}
+.sep{border:none;border-top:1px solid var(--line);margin:22px 0}
 
-/* resume card */
-.resume{background:var(--paper);padding:14px 16px;font-size:16px;line-height:1.3}
-.resume h3{font-size:22px;text-align:center}
+.resume{background:var(--surface);padding:16px 18px;font-size:13px;line-height:1.4}
+.resume h3{font-size:16px;text-align:center}
 .resume .ctr{text-align:center;color:var(--ink-soft);margin-bottom:8px}
-.resume h4{margin:10px 0 2px;font-weight:400;border-bottom:1.5px solid var(--line);font-size:17px}
-.squig{height:8px;margin:6px 0;background:repeating-linear-gradient(90deg,var(--ink-soft) 0 6px,transparent 6px 9px);opacity:.35;border-radius:4px}
-.files{display:grid;gap:10px}
+.resume h4{margin:10px 0 3px;font-weight:600;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+.squig{height:7px;margin:6px 0;background:var(--fill);border-radius:4px}
+.files{display:grid;gap:8px}
 .file{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px}
-.file .ico{border:2px solid var(--line);padding:0 6px;font-size:14px}
+.file .ico{background:var(--fill);border-radius:4px;padding:1px 6px;font-size:11px;font-weight:600}
 .file .nm{min-width:0;overflow-wrap:anywhere}
 
-/* jobs */
 .search{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .search .inp{flex:1 1 220px}
-.chip{background:transparent;border:2px solid var(--line);border-radius:14px;padding:0 12px;cursor:pointer;font-size:16px}
-.chip.on{background:var(--ink);color:var(--paper)}
-.jobs{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:0;min-height:380px}
+.chip{background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.jobs{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);min-height:380px;overflow:hidden}
 @media (max-width:700px){.jobs{grid-template-columns:minmax(0,1fr)}}
-.jlist{border-right:2px solid var(--line);display:flex;flex-direction:column}
-@media (max-width:700px){.jlist{border-right:none;border-bottom:2px solid var(--line)}}
-.job{text-align:left;background:transparent;border:none;border-bottom:1.5px solid var(--line);padding:10px 12px;cursor:pointer;display:grid;gap:0}
+.jlist{border-right:1px solid var(--line);display:flex;flex-direction:column}
+@media (max-width:700px){.jlist{border-right:none;border-bottom:1px solid var(--line)}}
+.job{text-align:left;background:transparent;border:none;border-bottom:1px solid var(--line);padding:11px 14px;cursor:pointer;display:grid;gap:1px}
 .job:hover{background:var(--fill)}
-.job.on{background:var(--fill);box-shadow:inset 5px 0 0 var(--ink)}
-.job small{color:var(--ink-soft);font-size:15px}
-.jdet{padding:14px 18px;min-width:0}
-.jdet ul{margin:6px 0 0;padding-left:20px}
+.job.on{background:var(--fill);box-shadow:inset 3px 0 0 var(--ink)}
+.job span{font-weight:500}
+.job small{color:var(--ink-soft);font-size:12px}
+.jdet{padding:16px 20px;min-width:0}
+.jdet ul{margin:8px 0 0;padding-left:20px}
 
-/* stepper */
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px;padding:0;list-style:none}
-.steps li{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--ink-soft)}
-.steps li+li::before{content:"→";margin-right:2px}
-.steps .n{border:2px solid currentColor;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:14px}
-.steps li.on{color:var(--ink)} .steps li.done{color:var(--ok)}
-.frow{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink-soft) 55%,transparent)}
+.steps{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0 20px;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft)}
+.steps li+li::before{content:"";width:18px;height:1px;background:var(--line-strong);margin-right:4px}
+.steps .n{border:1px solid currentColor;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+.steps li.on{color:var(--ink);font-weight:600} .steps li.on .n{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.steps li.done{color:var(--ok)}
+.frow{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 @media (max-width:560px){.frow{grid-template-columns:minmax(0,1fr) auto}.frow .v{grid-column:1/-1}}
+.frow>span:first-child{color:var(--ink-soft);font-size:14px}
 .frow .v{min-width:0;overflow-wrap:anywhere;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .frow .empty{color:var(--ink-soft);font-style:italic}
+.body h3{font-size:15px}
 .editor{grid-column:1/-1;display:grid;gap:8px;padding:6px 0 4px}
-.check{display:flex;gap:8px;align-items:center;font-size:16px}
-.check input{width:18px;height:18px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px}
+.check input{width:16px;height:16px}
 .qbox{display:grid;gap:6px;margin-bottom:16px}
-.review{display:grid;gap:12px}
-.rv{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 14px}
-.rv .mk{font-size:26px;line-height:1}
-.rv ul{margin:2px 0 0;padding-left:18px;font-size:16px;color:var(--ink-soft)}
-.big{font-size:42px;line-height:1.05}
-.stats{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}
-.stat{padding:8px 14px;min-width:150px}
-.stat b{display:block;font-weight:400;font-size:30px;font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;font-size:17px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--line);vertical-align:top}
-th{font-weight:400;color:var(--ink-soft)}
+.review{display:grid;gap:10px}
+.rv{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:12px 16px}
+.rv .mk{font-size:20px;line-height:1.1}
+.rv>div>div{font-weight:600}
+.rv ul{margin:2px 0 0;padding-left:18px;font-size:13px;color:var(--ink-soft)}
+.big{font-size:28px;font-weight:600;line-height:1.15}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.stat{padding:10px 16px;min-width:150px}
+.stat b{display:block;font-weight:600;font-size:24px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--ink-soft);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .tablewrap{overflow-x:auto}
-.banner{font-family:var(--script);font-size:26px;padding:4px 14px;display:inline-block;margin-bottom:12px;transform:rotate(-1.2deg)}
+.banner{font-size:13px;font-weight:500;padding:6px 12px;display:inline-block;margin-bottom:14px;background:var(--fill);border:none;border-radius:999px}
 
-/* notes column */
-.notes{position:sticky;top:12px;display:grid;gap:14px}
-.note{background:var(--note);color:var(--note-ink);padding:14px 16px 16px;box-shadow:2px 3px 0 rgba(0,0,0,.15);transform:rotate(.6deg);font-size:17px}
-.note h2{font-family:var(--script);font-size:28px;font-weight:700;line-height:1.05;margin-bottom:6px}
-.note .fr{font-family:var(--script);font-size:20px;opacity:.85}
+.notes{position:sticky;top:12px;display:grid;gap:12px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px}
+.note h2{font-size:14px;margin-bottom:6px}
+.note .fr{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-bottom:4px}
 .note ul{margin:6px 0 0;padding-left:18px}
-.note li{margin-bottom:4px}
-.note.map{transform:rotate(-.5deg)}
-.note.map ol{padding-left:22px;margin:4px 0 0}
-.note.map li.on{font-weight:700;text-decoration:underline}
-.note.map button{background:none;border:none;padding:0;cursor:pointer;color:inherit;text-align:left}
+.note li{margin-bottom:5px}
 
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:6px 16px;border-radius:12px;font-size:17px;max-width:calc(100% - 32px)}
-.spin{display:inline-block;width:22px;height:22px;border:3px dashed var(--ink);border-radius:50%;animation:sp 1.2s linear infinite;vertical-align:middle;margin-right:8px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:8px 16px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px)}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp .9s linear infinite;vertical-align:middle;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -172,19 +159,18 @@ th{font-weight:400;color:var(--ink-soft)}
 </head>
 <body>
 <div class="bar" role="toolbar" aria-label="Prototype controls">
-  <h1>Workday++ · lo-fi prototype</h1>
+  <h1>Workday++ · Low-fidelity prototype</h1>
   <label for="jump">Jump to
     <select id="jump"></select>
   </label>
   <button class="tbtn" id="t-notes" aria-pressed="true">Facilitator notes</button>
-  <button class="tbtn" id="t-later" title="Signs the user out and moves the story six months ahead (storyboard frame 8)">⏭ 6 months later</button>
-  <button class="tbtn" id="t-reset" title="Start over with a blank user, for the next participant">↺ Reset for next participant</button>
+  <button class="tbtn" id="t-later" title="Signs the user out and moves the story six months ahead">Skip ahead 6 months</button>
+  <button class="tbtn" id="t-reset" title="Start over with a blank user, for the next participant">Reset for next participant</button>
 </div>
 
 <div class="stage" id="stage">
-  <main class="win sk2" aria-live="polite">
-    <div class="chrome" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url" id="url">workdayplus.app</span></div>
-    <div id="app"></div>
+  <main class="win" aria-live="polite">
+        <div id="app"></div>
   </main>
   <aside class="notes" id="notes" aria-label="Facilitator notes"></aside>
 </div>
@@ -290,9 +276,9 @@ const NOTES = {
     "Shows time taken and how many fields were filled in automatically. Useful evidence for the report.",
     "Run the second application and compare."]},
   apps:{h:"My applications",f:"Supports idea #2 (dashboard)",li:[
-    "Minimal status list so applied jobs are tracked in one place. The full dashboard is the other storyboard idea."]},
+    "Minimal status list so applied jobs are tracked in one place. The full dashboard is the team's other design idea."]},
   profile:{h:"Edit your info",f:"Storyboard frame 8",li:[
-    "Use “⏭ 6 months later”, sign back in, then update experience (e.g. now at Google).",
+    "Use “Skip ahead 6 months”, sign back in, then update experience (e.g. now at Google).",
     "Resumes and saved answers are managed here too.",
     "Then apply to another job: the new info flows straight in."]}
 };
@@ -389,14 +375,14 @@ function vResume(){
   <p class="sub">Upload it once. We'll read it and fill in your profile. You can add more than one, for different kinds of jobs.</p>
   <div class="col2">
     <div class="sk box"><div class="lab" style="margin-bottom:8px">Resume</div>
-      <div class="row"><button class="btn" data-act="attach">📎 Attach file</button><button class="helper" data-act="sample-resume">Use sample file</button></div>
+      <div class="row"><button class="btn" data-act="attach">Attach file</button><button class="helper" data-act="sample-resume">Use sample file</button></div>
       <p class="hint" style="margin:8px 0 12px">PDF or Word, up to 5 MB.</p>
       ${fileList()}
       ${S.err.resume?`<p class="err">${S.err.resume}</p>`:""}
     </div>
     <div class="sk2 box"><div class="lab">No resume yet?</div>
       <p class="hint" style="margin:4px 0 10px">Start from our template, or type your details in yourself.</p>
-      <div class="row"><button class="btn" data-act="template">⬇ Download template</button></div>
+      <div class="row"><button class="btn" data-act="template">Download template</button></div>
       <div class="resume sk" style="margin-top:12px;max-width:220px" aria-hidden="true"><h3>Template</h3>${'<div class="squig"></div>'.repeat(5)}</div>
       <p style="margin-top:12px"><button class="link" data-act="no-resume">I don't have a resume. Let me type my details.</button></p>
     </div>
@@ -426,7 +412,7 @@ function vReview(){
     <div><div class="lab" style="margin-bottom:6px">Your profile</div><div class="form" style="max-width:none">${fields}</div></div>
   </div>
   <hr class="sep">
-  <h3 style="font-size:24px;margin-bottom:4px">Questions most employers ask</h3>
+  <h3 style="margin-bottom:4px">Questions most employers ask</h3>
   <p class="sub">Answer these once. We'll reuse your answers on every application.</p>
   ${bq}
   <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-review">${S.noResume?"Fill example":"Fix errors + answer questions"}</button><button class="btn main" data-act="save-review">Save profile and find jobs →</button></div>`;
@@ -445,10 +431,10 @@ function vJobs(){
   <div class="jobs sk2">
     <div class="jlist">${list.length?list.map(x=>`<button class="job${x.id===S.sel?" on":""}" data-act="sel" data-id="${x.id}">
       <span>${x.t} — ${x.co}</span><small>${x.loc} · ${x.posted}${S.apps[x.id]?.submitted?' · <span class="okc">Applied ✓</span>':S.apps[x.id]?" · Draft saved":""}</small></button>`).join(""):`<p class="hint" style="padding:12px">No jobs match “${esc(S.q)}”. Try a different word.</p>`}</div>
-    <div class="jdet">${list.length?`<h3 style="font-size:26px">${j.t}</h3><div class="hint">${j.co} · ${j.loc} · ${j.kind}</div>
+    <div class="jdet">${list.length?`<h3>${j.t}</h3><div class="hint">${j.co} · ${j.loc} · ${j.kind}</div>
       <ul>${j.d.map(x=>`<li>${x}</li>`).join("")}</ul>
       <p class="hint" style="margin-top:12px">${j.q.length} role question${j.q.length>1?"s":""}. Everything else comes from your profile.</p>
-      <div class="actions left">${a?.submitted?`<span class="okc" style="font-size:20px">Applied ✓</span><button class="btn" data-act="nav" data-to="apps">See status</button>`
+      <div class="actions left">${a?.submitted?`<span class="okc" >Applied ✓</span><button class="btn" data-act="nav" data-to="apps">See status</button>`
         :`<button class="btn main" data-act="apply" data-id="${j.id}">${a?"Continue application →":"Apply →"}</button>`}</div>`:""}</div>
   </div>`;
 }
@@ -488,7 +474,7 @@ function fieldRows(ctx,keys){
 function vApp1(){
   return `${appTop(1)}
   <div class="legend sk2"><span><span class="ac">Red</span> = filled in from your profile</span><span><span class="ed">Blue</span> = changed by you</span><span>Nothing here needs retyping. Check it and fix anything that's off.</span></div>
-  ${APPF.map(g=>`<h3 style="font-size:22px;margin-top:12px">${g.g}</h3>${fieldRows("app",g.ks)}`).join("")}
+  ${APPF.map(g=>`<h3 style="margin-top:12px">${g.g}</h3>${fieldRows("app",g.ks)}`).join("")}
   ${S.err.app1?`<p class="err">${S.err.app1}</p>`:""}
   <div class="actions"><button class="btn main" data-act="step" data-to="2">Next →</button></div>`;
 }
@@ -498,7 +484,7 @@ function vApp2(){
   <p class="sub">Which resume should ${J(S.cur).co} see?</p>
   <div class="files" role="radiogroup" aria-label="Resume">${S.resumes.map(r=>`<label class="file sk2" style="cursor:pointer"><input type="radio" name="pick" data-pick="${r.id}"${a.resume===r.id?" checked":""}>
     <span class="ico">PDF</span><span class="nm">${esc(r.file)}</span><span class="hint">${esc(r.label||"No label")}</span></label>`).join("")||`<p class="hint">You haven't added a resume yet.</p>`}</div>
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="attach">📎 Upload a different resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="attach">Upload a different resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
   ${S.err.app2?`<p class="err">${S.err.app2}</p>`:""}
   <div class="actions" style="justify-content:space-between"><button class="btn" data-act="step" data-to="1">← Back</button><button class="btn main" data-act="step" data-to="3">Next →</button></div>`;
 }
@@ -566,16 +552,16 @@ function vProfile(){
   const bank=Object.entries(S.bank);
   return `${S.later?`<div class="banner sk">6 months later…</div>`:""}
   <h2 class="title">My profile</h2><p class="sub">Change something here and every future application uses it.</p>
-  <h3 style="font-size:22px">Contact</h3>${fieldRows("prof",ACCT.map(a=>a.k))}
-  <h3 style="font-size:22px;margin-top:14px">Education</h3>${fieldRows("prof",["school","degree","grad"])}
-  <h3 style="font-size:22px;margin-top:14px">Experience</h3>${fieldRows("prof",["company","role","dates","skills"])}
+  <h3>Contact</h3>${fieldRows("prof",ACCT.map(a=>a.k))}
+  <h3 style="margin-top:14px">Education</h3>${fieldRows("prof",["school","degree","grad"])}
+  <h3 style="margin-top:14px">Experience</h3>${fieldRows("prof",["company","role","dates","skills"])}
   <div class="row"><button class="helper" data-act="fill-new-job">Fill example: now at Google</button></div>
-  <h3 style="font-size:22px;margin-top:14px">Eligibility</h3>${fieldRows("prof",["auth","spons","reloc","selfid"])}
+  <h3 style="margin-top:14px">Eligibility</h3>${fieldRows("prof",["auth","spons","reloc","selfid"])}
   <hr class="sep">
-  <h3 style="font-size:22px">Resumes</h3><p class="hint">Keep one per kind of job. Label them so you know which to send.</p>
-  ${fileList()}<div class="row" style="margin-top:10px"><button class="btn" data-act="attach">📎 Add a resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
+  <h3>Resumes</h3><p class="hint">Keep one per kind of job. Label them so you know which to send.</p>
+  ${fileList()}<div class="row" style="margin-top:10px"><button class="btn" data-act="attach">Add a resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
   <hr class="sep">
-  <h3 style="font-size:22px">Saved answers</h3>
+  <h3>Saved answers</h3>
   ${bank.length?bank.map(([q,b])=>`<div class="qbox"><label class="lab" for="bk-${q}">${esc(QS[q].t)}</label><span class="hint">First written for ${esc(b.from)}</span>
     <textarea class="inp edit" id="bk-${q}" data-bank="${q}">${esc(b.v)}</textarea></div>`).join(""):`<p class="hint">Answers you write in applications will show up here.</p>`}`;
 }
@@ -585,16 +571,14 @@ const VIEWS={signup:vSignup,signin:vSignin,resume:vResume,review:vReview,jobs:vJ
 function render(){
   $("app").innerHTML = header() + `<div class="body">${VIEWS[S.screen]()}</div>`;
   const j=S.cur?J(S.cur):null;
-  $("url").textContent = "workdayplus.app/" + ({signup:"join",signin:"sign-in",resume:"profile/resume",review:"profile/check",jobs:"jobs",apps:"my-applications",profile:"profile",done:"apply/"+(j?.id||"")+"/sent"}[S.screen] || "apply/"+(j?.id||"")+"/step-"+S.screen.slice(4));
+  if($("url")) $("url").textContent = "workdayplus.app/" + ({signup:"join",signin:"sign-in",resume:"profile/resume",review:"profile/check",jobs:"jobs",apps:"my-applications",profile:"profile",done:"apply/"+(j?.id||"")+"/sent"}[S.screen] || "apply/"+(j?.id||"")+"/step-"+S.screen.slice(4));
   $("jump").value=S.screen;
   // notes
   const n=NOTES[S.screen];
   $("stage").classList.toggle("nonotes",!S.notes);
   $("notes").hidden=!S.notes;
   $("t-notes").setAttribute("aria-pressed",S.notes);
-  $("notes").innerHTML = `<div class="note"><div class="fr">${n.f}</div><h2>${n.h}</h2><ul>${n.li.map(x=>`<li>${x}</li>`).join("")}</ul></div>
-   <div class="note map"><div class="fr">Flow</div><ol>${SCREENS.filter(s=>s.id!=="signin").map(s=>`<li class="${s.id===S.screen?"on":""}"><button data-act="jump" data-to="${s.id}">${s.name}</button></li>`).join("")}</ol>
-   <p style="margin:8px 0 0;font-size:15px">Ink: <span class="ac">red</span> filled for you · <span class="ed">blue</span> changed by you · <span class="okc">green</span> done</p></div>`;
+  $("notes").innerHTML = `<div class="note"><div class="fr">Facilitator notes</div><h2>${n.h}</h2><ul>${n.li.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -693,7 +677,7 @@ document.addEventListener("change",e=>{
   else if(t.id==="savebank"){ app().saveBank=t.checked; }
   else if(t.id==="filepick" && t.files[0]){ addResume(t.files[0].name, S.screen==="resume"&&!S.resumes.length?"Software roles":""); }
 });
-$("jump").innerHTML = SCREENS.map(s=>`<option value="${s.id}">${s.n} · ${s.name}</option>`).join("");
+$("jump").innerHTML = SCREENS.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
 $("jump").addEventListener("change",e=>A.jump({to:e.target.value}));
 $("t-notes").addEventListener("click",()=>{S.notes=!S.notes;render();});
 $("t-reset").addEventListener("click",()=>{S=fresh();uid=1;render();toast("Reset. Ready for the next participant.");});
