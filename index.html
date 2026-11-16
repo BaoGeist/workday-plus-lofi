@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workday++ Lo-Fi Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Layout: sketchbook page; a hand-drawn browser frame holds the app, a sticky-note column holds facilitator notes.
+   Ink code from the storyboard: red = filled in for you, blue = changed by you, green = done. */
+:root{
+  --paper:#fbfbf7; --grid:rgba(40,60,100,.07); --ink:#23262c; --ink-soft:#626875;
+  --line:#2b2e35; --fill:#efefe9; --auto:#c42b2b; --edit:#1c66c9; --ok:#2b8a52;
+  --note:#fff1a6; --note-ink:#3b3410; --warn:#a85d00;
+  --hand:"Patrick Hand","Comic Sans MS","Segoe Print",cursive;
+  --script:"Caveat","Patrick Hand","Segoe Print",cursive;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#1c1f23; --grid:rgba(255,255,255,.05); --ink:#e9e6dd; --ink-soft:#a5a9b2;
+  --line:#d8d4c8; --fill:#2a2e34; --auto:#ff7a70; --edit:#6fb1ff; --ok:#62d394;
+  --note:#4a4322; --note-ink:#f5ecb6; --warn:#ffb35c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#1c1f23; --grid:rgba(255,255,255,.05); --ink:#e9e6dd; --ink-soft:#a5a9b2;
+  --line:#d8d4c8; --fill:#2a2e34; --auto:#ff7a70; --edit:#6fb1ff; --ok:#62d394;
+  --note:#4a4322; --note-ink:#f5ecb6; --warn:#ffb35c; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.35;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px dashed var(--edit);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
+.sk{border:2px solid var(--line);border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
+.sk2{border:2px solid var(--line);border-radius:14px 225px 14px 255px/255px 14px 225px 14px}
+
+/* toolbar */
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;max-width:1240px;margin:0 auto 12px;padding:8px 0;border-bottom:2px dashed var(--ink-soft)}
+.bar h1{font-family:var(--script);font-size:30px;font-weight:700;margin-right:auto}
+.bar label{color:var(--ink-soft);font-size:16px;display:flex;gap:6px;align-items:center}
+.bar select{background:var(--paper);border:2px solid var(--line);border-radius:8px;padding:2px 6px;max-width:220px}
+.tbtn{background:transparent;border:2px dashed var(--ink-soft);border-radius:10px;padding:2px 10px;cursor:pointer;color:var(--ink-soft)}
+.tbtn:hover{color:var(--ink);border-color:var(--ink)}
+.tbtn[aria-pressed="true"]{border-style:solid;color:var(--ink);border-color:var(--ink)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;max-width:1240px;margin:0 auto;align-items:start}
+.stage.nonotes{grid-template-columns:minmax(0,1fr)}
+@media (max-width:920px){.stage{grid-template-columns:minmax(0,1fr)}}
+
+/* browser frame */
+.win{background:var(--paper);min-width:0}
+.chrome{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:2px solid var(--line)}
+.dot{width:12px;height:12px;border:2px solid var(--line);border-radius:50%}
+.url{flex:1;min-width:0;border:2px solid var(--line);border-radius:20px;padding:0 12px;font-size:15px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apphead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 18px;border-bottom:2px solid var(--line)}
+.logo{font-size:26px;margin-right:auto}
+.logo b{font-weight:400;border:2px solid var(--line);border-radius:50%;padding:0 6px;margin-right:4px}
+.nav{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;padding:2px 0;font-size:18px}
+.nav.on{border-bottom-color:var(--ink)}
+.body{padding:20px 22px 28px;min-height:520px}
+@media (max-width:520px){.body{padding:16px 12px 22px}}
+
+/* building blocks */
+.title{font-size:32px;margin-bottom:4px}
+.sub{color:var(--ink-soft);margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.col2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media (max-width:700px){.col2{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:12px;max-width:520px}
+.fld{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:center}
+@media (max-width:520px){.fld{grid-template-columns:minmax(0,1fr)}}
+.fld>label,.lab{font-size:18px}
+.inp{width:100%;min-width:0;background:transparent;border:2px solid var(--line);border-radius:6px 12px 8px 10px;padding:4px 10px}
+textarea.inp{min-height:76px;resize:vertical}
+.inp.auto{color:var(--auto)} .inp.edit{color:var(--edit)}
+.btn{background:var(--paper);border:2px solid var(--line);border-radius:255px 14px 225px 14px/14px 225px 14px 255px;padding:4px 18px;cursor:pointer;font-size:19px}
+.btn:hover{background:var(--fill)}
+.btn.main{border-width:3px;font-size:20px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.link{background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.helper{background:transparent;border:2px dashed var(--ink-soft);color:var(--ink-soft);border-radius:10px;padding:2px 10px;cursor:pointer;font-size:16px}
+.helper::before{content:"✎ prototype helper · ";font-family:var(--script);font-size:17px}
+.err{color:var(--auto);font-size:16px}
+.hint{color:var(--ink-soft);font-size:16px}
+.flag{color:var(--warn);font-size:16px}
+.ac{color:var(--auto)} .ed{color:var(--edit)} .okc{color:var(--ok)}
+.tag{font-size:14px;border:1.5px solid currentColor;border-radius:10px;padding:0 6px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;margin-bottom:14px;padding:6px 12px}
+.box{padding:14px 16px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-top:18px}
+.actions.left{justify-content:flex-start}
+.sep{border:none;border-top:2px dashed var(--ink-soft);margin:18px 0}
+
+/* resume card */
+.resume{background:var(--paper);padding:14px 16px;font-size:16px;line-height:1.3}
+.resume h3{font-size:22px;text-align:center}
+.resume .ctr{text-align:center;color:var(--ink-soft);margin-bottom:8px}
+.resume h4{margin:10px 0 2px;font-weight:400;border-bottom:1.5px solid var(--line);font-size:17px}
+.squig{height:8px;margin:6px 0;background:repeating-linear-gradient(90deg,var(--ink-soft) 0 6px,transparent 6px 9px);opacity:.35;border-radius:4px}
+.files{display:grid;gap:10px}
+.file{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px}
+.file .ico{border:2px solid var(--line);padding:0 6px;font-size:14px}
+.file .nm{min-width:0;overflow-wrap:anywhere}
+
+/* jobs */
+.search{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.search .inp{flex:1 1 220px}
+.chip{background:transparent;border:2px solid var(--line);border-radius:14px;padding:0 12px;cursor:pointer;font-size:16px}
+.chip.on{background:var(--ink);color:var(--paper)}
+.jobs{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:0;min-height:380px}
+@media (max-width:700px){.jobs{grid-template-columns:minmax(0,1fr)}}
+.jlist{border-right:2px solid var(--line);display:flex;flex-direction:column}
+@media (max-width:700px){.jlist{border-right:none;border-bottom:2px solid var(--line)}}
+.job{text-align:left;background:transparent;border:none;border-bottom:1.5px solid var(--line);padding:10px 12px;cursor:pointer;display:grid;gap:0}
+.job:hover{background:var(--fill)}
+.job.on{background:var(--fill);box-shadow:inset 5px 0 0 var(--ink)}
+.job small{color:var(--ink-soft);font-size:15px}
+.jdet{padding:14px 18px;min-width:0}
+.jdet ul{margin:6px 0 0;padding-left:20px}
+
+/* stepper */
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--ink-soft)}
+.steps li+li::before{content:"→";margin-right:2px}
+.steps .n{border:2px solid currentColor;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:14px}
+.steps li.on{color:var(--ink)} .steps li.done{color:var(--ok)}
+.frow{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink-soft) 55%,transparent)}
+@media (max-width:560px){.frow{grid-template-columns:minmax(0,1fr) auto}.frow .v{grid-column:1/-1}}
+.frow .v{min-width:0;overflow-wrap:anywhere;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.frow .empty{color:var(--ink-soft);font-style:italic}
+.editor{grid-column:1/-1;display:grid;gap:8px;padding:6px 0 4px}
+.check{display:flex;gap:8px;align-items:center;font-size:16px}
+.check input{width:18px;height:18px}
+.qbox{display:grid;gap:6px;margin-bottom:16px}
+.review{display:grid;gap:12px}
+.rv{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 14px}
+.rv .mk{font-size:26px;line-height:1}
+.rv ul{margin:2px 0 0;padding-left:18px;font-size:16px;color:var(--ink-soft)}
+.big{font-size:42px;line-height:1.05}
+.stats{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}
+.stat{padding:8px 14px;min-width:150px}
+.stat b{display:block;font-weight:400;font-size:30px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--line);vertical-align:top}
+th{font-weight:400;color:var(--ink-soft)}
+.tablewrap{overflow-x:auto}
+.banner{font-family:var(--script);font-size:26px;padding:4px 14px;display:inline-block;margin-bottom:12px;transform:rotate(-1.2deg)}
+
+/* notes column */
+.notes{position:sticky;top:12px;display:grid;gap:14px}
+.note{background:var(--note);color:var(--note-ink);padding:14px 16px 16px;box-shadow:2px 3px 0 rgba(0,0,0,.15);transform:rotate(.6deg);font-size:17px}
+.note h2{font-family:var(--script);font-size:28px;font-weight:700;line-height:1.05;margin-bottom:6px}
+.note .fr{font-family:var(--script);font-size:20px;opacity:.85}
+.note ul{margin:6px 0 0;padding-left:18px}
+.note li{margin-bottom:4px}
+.note.map{transform:rotate(-.5deg)}
+.note.map ol{padding-left:22px;margin:4px 0 0}
+.note.map li.on{font-weight:700;text-decoration:underline}
+.note.map button{background:none;border:none;padding:0;cursor:pointer;color:inherit;text-align:left}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:6px 16px;border-radius:12px;font-size:17px;max-width:calc(100% - 32px)}
+.spin{display:inline-block;width:22px;height:22px;border:3px dashed var(--ink);border-radius:50%;animation:sp 1.2s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+
+<style>[hidden]{display:none!important} body{margin:0}</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="Prototype controls">
+  <h1>Workday++ · lo-fi prototype</h1>
+  <label for="jump">Jump to
+    <select id="jump"></select>
+  </label>
+  <button class="tbtn" id="t-notes" aria-pressed="true">Facilitator notes</button>
+  <button class="tbtn" id="t-later" title="Signs the user out and moves the story six months ahead (storyboard frame 8)">⏭ 6 months later</button>
+  <button class="tbtn" id="t-reset" title="Start over with a blank user, for the next participant">↺ Reset for next participant</button>
+</div>
+
+<div class="stage" id="stage">
+  <main class="win sk2" aria-live="polite">
+    <div class="chrome" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url" id="url">workdayplus.app</span></div>
+    <div id="app"></div>
+  </main>
+  <aside class="notes" id="notes" aria-label="Facilitator notes"></aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="filepick" class="sr" accept=".pdf,.doc,.docx" tabindex="-1" aria-hidden="true">
+
+<script>
+/* ---------- content ---------- */
+const EX = {name:"Jason Statefarm", email:"jason.statefarm@mail.com", phone:"905-555-0142", address:"1280 Main St W, Hamilton, ON", password:"hireme2026"};
+const TRUTH = {school:"University of Waterloo", degree:"BASc Software Engineering", grad:"2026", company:"Amazon", role:"Software Development Intern", dates:"May – Aug 2025", skills:"Python, Java, React, SQL"};
+// What the parser "read". Two flagged errors + one silent one (company) to see whether people check.
+const PARSED = {school:"University of Waterloo", degree:"BASc Software Engineering", grad:"2062", company:"McDonalds", role:"Software Development Intern", dates:"May – Aug 2025", skills:"PythonJava, React SQL"};
+const FLAGS = {grad:"This year looks unusual. Please check it.", skills:"We weren't sure where one skill ends and the next begins."};
+const PF = [
+  {k:"school",l:"School"},{k:"degree",l:"Degree"},{k:"grad",l:"Graduation year"},
+  {k:"company",l:"Most recent employer"},{k:"role",l:"Job title"},{k:"dates",l:"Dates"},{k:"skills",l:"Skills"}];
+const BQ = [
+  {k:"auth",l:"Are you legally allowed to work in Canada?",o:["Yes","No"]},
+  {k:"spons",l:"Will you need visa sponsorship now or in the future?",o:["No","Yes"]},
+  {k:"reloc",l:"Are you willing to relocate?",o:["Yes","No","Depends on the city"]},
+  {k:"selfid",l:"Voluntary self-identification (optional)",o:["Prefer not to say","Visible minority","Person with a disability","Indigenous"],opt:true}];
+const ACCT = [{k:"name",l:"Full name"},{k:"email",l:"Email"},{k:"phone",l:"Phone"},{k:"address",l:"Address"}];
+const APPF = [
+  {g:"Contact",ks:["name","email","phone","address"]},
+  {g:"Education",ks:["school","degree","grad"]},
+  {g:"Experience",ks:["company","role","dates","skills"]},
+  {g:"Eligibility",ks:["auth","spons"]}];
+const LABEL = Object.fromEntries([...ACCT,...PF,...BQ].map(f=>[f.k,f.l]));
+LABEL.auth="Allowed to work in Canada"; LABEL.spons="Needs visa sponsorship";
+const OPTS = Object.fromEntries(BQ.map(b=>[b.k,b.o]));
+const QS = {
+  leet:{t:"What's your favourite LeetCode problem, and why?",reuse:true},
+  ai:{t:"What's your favourite AI agent, and how do you use it day to day?",reuse:true},
+  team:{t:"Tell us about a time you worked through a disagreement on a team.",reuse:true},
+  why:{t:"Why do you want to work at {co}?",reuse:false}};
+const EXA = {leet:"Two Sum. It was the first problem I solved and it taught me to think about hash maps.",
+  ai:"Claude. I use it to review my pull requests and to explain unfamiliar code.",
+  team:"On my capstone, two of us disagreed on the database. We wrote down trade-offs and picked Postgres together.",
+  why:"I use the product every day and want to work on tools that millions of people rely on."};
+const JOBS = [
+  {id:"google",co:"Google",t:"Software Engineer Intern",loc:"Toronto",kind:"Internship · 12–16 months",posted:"2 days ago",
+   d:["Build and test features for Google Workspace","Work with a mentor and a small team","Ship code used by millions of people"],q:["leet","ai"]},
+  {id:"scotia",co:"Scotiabank",t:"Software Developer",loc:"Toronto",kind:"Full-time",posted:"5 days ago",
+   d:["Build online banking features in Java and React","Join daily stand-ups with an agile squad","Write tests for payment flows"],q:["ai","why"]},
+  {id:"pg",co:"P&G",t:"Software Engineer, IT",loc:"Toronto",kind:"Full-time",posted:"1 week ago",
+   d:["Build internal tools for supply chain teams","Automate reporting with Python","Present work to business partners"],q:["team","leet"]},
+  {id:"cpp",co:"CPP Investments",t:"Software Engineer",loc:"Toronto",kind:"Full-time",posted:"3 days ago",
+   d:["Build data pipelines for investment teams","Work in Python and SQL on the cloud","Pair with analysts on new tools"],q:["ai","team"]},
+  {id:"shopify",co:"Shopify",t:"Backend Developer",loc:"Remote",kind:"Full-time",posted:"Today",
+   d:["Build checkout APIs in Ruby and Go","Own services end to end","Work fully remote across time zones"],q:["ai","leet","why"]}];
+const J = id => JOBS.find(j=>j.id===id);
+
+const SCREENS = [
+  {id:"signup",n:"1",name:"Create profile"},
+  {id:"signin",n:"8",name:"Sign in (returning user)"},
+  {id:"resume",n:"2",name:"Upload resume"},
+  {id:"review",n:"2b",name:"Check what we read"},
+  {id:"jobs",n:"3",name:"Find jobs"},
+  {id:"app-1",n:"4–5",name:"Apply · Your info"},
+  {id:"app-2",n:"4",name:"Apply · Resume"},
+  {id:"app-3",n:"6",name:"Apply · Questions"},
+  {id:"app-4",n:"7",name:"Apply · Review & submit"},
+  {id:"done",n:"7",name:"Application sent"},
+  {id:"apps",n:"—",name:"My applications"},
+  {id:"profile",n:"8",name:"My profile"}];
+
+const NOTES = {
+  signup:{h:"Create a profile, once",f:"Storyboard frame 1",li:[
+    "One account for every company on Workday++. No separate login per employer.",
+    "Task cue: “You've found a job you like. Make an account.”",
+    "Watch: do they understand this replaces per-company accounts?"]},
+  signin:{h:"Same login, months later",f:"Storyboard frame 8",li:[
+    "The returning user signs in with the same email and password from frame 1.",
+    "Wrong details show a plain error that says what to fix."]},
+  resume:{h:"Upload a resume",f:"Storyboard frame 2",li:[
+    "Upload once; add more resumes for different job types if you want.",
+    "“Attach file” opens the real file picker. Any file works; the prototype always reads Jason's sample resume.",
+    "Tester without a resume: “I don't have a resume” leads to manual entry.",
+    "Watch: do they label resumes? Do they find the template?"]},
+  review:{h:"Check what we read",f:"Between frames 2 and 3",li:[
+    "Red text came from the resume. Blue text is what the user changed.",
+    "Planted errors: graduation “2062” and skills (both flagged), and employer “McDonalds” (not flagged, resume says Amazon).",
+    "Watch: do they compare with the resume on the left and catch the unflagged error?",
+    "Eligibility questions are answered here once, then reused everywhere."]},
+  jobs:{h:"Find jobs across companies",f:"Storyboard frame 3",li:[
+    "One search across employers. Click a posting to see it, then Apply.",
+    "Postings already applied to show “Applied ✓”.",
+    "Second-run cue: “Now apply to Shopify.” Compare the time on the confirmation screen."]},
+  "app-1":{h:"Your info, filled in",f:"Storyboard frames 4 and 5",li:[
+    "Everything is pulled from the profile (red). Nothing to retype.",
+    "Edit any line. Changes turn blue. “Also save to my profile” carries the fix to future applications.",
+    "If the parsing error wasn't fixed earlier, it shows up here and can be fixed now (frame 5)."]},
+  "app-2":{h:"Pick a resume",f:"Storyboard frame 4",li:[
+    "Choose which saved resume to send, or upload a new one for this job only."]},
+  "app-3":{h:"Role questions",f:"Storyboard frame 6",li:[
+    "Employers pick from a shared question bank.",
+    "Answers are saved, so the same question on a later application is pre-filled (red) and marked with where it came from.",
+    "“Why do you want to work at …” is company-specific and never pre-filled."]},
+  "app-4":{h:"Review and submit",f:"Storyboard frame 7",li:[
+    "A checklist shows progress for each section. Each has an Edit link back.",
+    "Submit stays disabled until every section is complete."]},
+  done:{h:"Sent",f:"End of a task",li:[
+    "Shows time taken and how many fields were filled in automatically. Useful evidence for the report.",
+    "Run the second application and compare."]},
+  apps:{h:"My applications",f:"Supports idea #2 (dashboard)",li:[
+    "Minimal status list so applied jobs are tracked in one place. The full dashboard is the other storyboard idea."]},
+  profile:{h:"Edit your info",f:"Storyboard frame 8",li:[
+    "Use “⏭ 6 months later”, sign back in, then update experience (e.g. now at Google).",
+    "Resumes and saved answers are managed here too.",
+    "Then apply to another job: the new info flows straight in."]}
+};
+
+/* ---------- state ---------- */
+let S;
+function fresh(){return {screen:"signup",notes:S?S.notes:true,signedIn:false,later:false,acct:null,form:{},resumes:[],noResume:false,
+  prof:{},bank:{},apps:{},cur:null,q:"",loc:"All",sel:"google",editing:null,err:{},parsing:false,welcome:false};}
+S = fresh();
+let uid = 1;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600);}
+function go(screen){S.screen=screen;S.editing=null;S.err={};render();window.scrollTo({top:0});}
+
+function profVal(k){ if(ACCT.some(a=>a.k===k)) return S.acct?.[k]??""; return S.prof[k]?.v??""; }
+function profSrc(k){ if(ACCT.some(a=>a.k===k)) return "acct"; return S.prof[k]?.src??"blank"; }
+function app(){ return S.apps[S.cur]; }
+function appVal(k){ const a=app(); return a.over[k]!==undefined ? a.over[k] : profVal(k); }
+function setProf(k,v,src){ if(ACCT.some(a=>a.k===k)) S.acct[k]=v; else S.prof[k]={v,src}; }
+
+/* seed data when a facilitator jumps ahead */
+function seed(to){
+  const idx = SCREENS.findIndex(s=>s.id===to);
+  if(idx>=2 && !S.acct){ S.acct={...EX}; }
+  if(idx>=3 && !S.resumes.length && !S.noResume){ S.resumes.push({id:uid++,file:"Jason_Statefarm_Resume.pdf",label:"Software roles"}); }
+  if(idx>=3 && !Object.keys(S.prof).length){ for(const f of PF) S.prof[f.k]={v:S.noResume?"":PARSED[f.k],src:S.noResume?"blank":"resume"}; }
+  if(idx>=4){ for(const b of BQ) if(!S.prof[b.k]) S.prof[b.k]={v:b.o[0],src:"you"}; }
+  if(idx>=2) S.signedIn = to!=="signin";
+  if(idx>=5 && idx<=9 && !S.cur){ startApp("google",true); }
+  if(to==="done" && app() && !app().submitted){ const a=app(); a.resume=a.resume??S.resumes[0]?.id; for(const q of J(a.job).q) a.ans[q]=a.ans[q]||{v:EXA[q],src:"you"}; a.submitted=Date.now(); a.status="Submitted"; }
+}
+
+function startApp(jobId,silent){
+  S.cur=jobId;
+  if(!S.apps[jobId] || S.apps[jobId].submitted && !silent){
+    if(S.apps[jobId]?.submitted){ return; }
+    S.apps[jobId]={job:jobId,over:{},resume:S.resumes[0]?.id??null,ans:{},started:Date.now(),submitted:null,status:"Draft",saveBank:true};
+    for(const q of J(jobId).q){ const b=S.bank[q]; if(b && QS[q].reuse) S.apps[jobId].ans[q]={v:b.v,src:"bank",from:b.from}; }
+  }
+}
+
+/* ---------- views ---------- */
+function header(){
+  if(!S.signedIn) return `<div class="apphead"><div class="logo"><b>W</b>Workday++</div><span class="hint">One profile. Every application.</span></div>`;
+  const on = s => (S.screen===s || (s==="jobs" && S.screen.startsWith("app-"))) ? " on" : "";
+  return `<div class="apphead"><div class="logo"><b>W</b>Workday++</div>
+    <button class="nav${on("jobs")}" data-act="nav" data-to="jobs">Find jobs</button>
+    <button class="nav${on("apps")}" data-act="nav" data-to="apps">My applications</button>
+    <button class="nav${on("profile")}" data-act="nav" data-to="profile">My profile</button>
+    <button class="nav" data-act="signout">Sign out</button></div>`;
+}
+
+function vSignup(){
+  const f=S.form, e=S.err;
+  const row=(k,l,type="text",ac="")=>`<div class="fld"><label for="su-${k}">${l}</label><div><input class="inp" id="su-${k}" type="${type}" autocomplete="${ac}" value="${esc(f[k]??"")}">${e[k]?`<div class="err">${e[k]}</div>`:""}</div></div>`;
+  return `<h2 class="title">Create your profile</h2>
+  <p class="sub">You only do this once. Every company on Workday++ uses this same profile.</p>
+  <div class="sk box" style="max-width:600px"><div class="form">
+    ${row("name","Name","text","name")}${row("email","Email","email","email")}${row("phone","Phone","tel","tel")}
+    ${row("address","Address","text","street-address")}${row("password","Password","password","new-password")}
+  </div>
+  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-signup">Fill example</button>
+  <button class="btn main" data-act="signup">Create profile →</button></div></div>
+  <p class="hint" style="margin-top:14px">Already have a profile? <button class="link" data-act="nav" data-to="signin">Sign in</button></p>`;
+}
+
+function vSignin(){
+  const f=S.form;
+  return `${S.later?`<div class="banner sk">6 months later…</div>`:""}
+  <h2 class="title">Welcome back</h2>
+  <p class="sub">Sign in once to apply to any company. Same email and password as when you made your profile.</p>
+  <div class="sk box" style="max-width:520px"><div class="form">
+    <div class="fld"><label for="si-email">Email</label><input class="inp" id="si-email" type="email" autocomplete="email" value="${esc(f.siemail??"")}"></div>
+    <div class="fld"><label for="si-password">Password</label><input class="inp" id="si-password" type="password" autocomplete="current-password" value="${esc(f.sipassword??"")}"></div>
+    ${S.err.si?`<div class="err">${S.err.si}</div>`:""}
+  </div>
+  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-signin">Fill example</button>
+  <button class="btn main" data-act="signin">Sign in →</button></div></div>
+  ${!S.acct?`<p class="hint" style="margin-top:14px">No profile yet? <button class="link" data-act="nav" data-to="signup">Create one</button></p>`:""}`;
+}
+
+function fileList(removable=true){
+  if(!S.resumes.length) return `<p class="hint">No resumes yet.</p>`;
+  return `<div class="files">${S.resumes.map(r=>`<div class="file sk2"><span class="ico">PDF</span><span class="nm">${esc(r.file)}</span>
+    <label class="hint" for="lab-${r.id}">Use for:</label><input class="inp" style="flex:1 1 140px;width:auto" id="lab-${r.id}" data-label="${r.id}" value="${esc(r.label)}" placeholder="e.g. Software roles">
+    ${removable?`<button class="link" data-act="rm-resume" data-id="${r.id}">Remove</button>`:""}</div>`).join("")}</div>`;
+}
+
+function vResume(){
+  if(S.parsing) return `<h2 class="title">Reading your resume…</h2><p class="sub"><span class="spin" aria-hidden="true"></span>Pulling out your education, experience and skills so you don't have to type them.</p>`;
+  return `<h2 class="title">Add your resume</h2>
+  <p class="sub">Upload it once. We'll read it and fill in your profile. You can add more than one, for different kinds of jobs.</p>
+  <div class="col2">
+    <div class="sk box"><div class="lab" style="margin-bottom:8px">Resume</div>
+      <div class="row"><button class="btn" data-act="attach">📎 Attach file</button><button class="helper" data-act="sample-resume">Use sample file</button></div>
+      <p class="hint" style="margin:8px 0 12px">PDF or Word, up to 5 MB.</p>
+      ${fileList()}
+      ${S.err.resume?`<p class="err">${S.err.resume}</p>`:""}
+    </div>
+    <div class="sk2 box"><div class="lab">No resume yet?</div>
+      <p class="hint" style="margin:4px 0 10px">Start from our template, or type your details in yourself.</p>
+      <div class="row"><button class="btn" data-act="template">⬇ Download template</button></div>
+      <div class="resume sk" style="margin-top:12px;max-width:220px" aria-hidden="true"><h3>Template</h3>${'<div class="squig"></div>'.repeat(5)}</div>
+      <p style="margin-top:12px"><button class="link" data-act="no-resume">I don't have a resume. Let me type my details.</button></p>
+    </div>
+  </div>
+  <div class="actions"><button class="btn main" data-act="save-resume">Save and continue →</button></div>`;
+}
+
+function resumeCard(){
+  return `<div class="resume sk"><h3>${esc(S.acct?.name||EX.name)}</h3><div class="ctr">${esc(S.acct?.email||EX.email)} · ${esc(S.acct?.phone||EX.phone)}</div>
+    <h4>Education</h4><div>${TRUTH.school} — ${TRUTH.degree}<br>Expected ${TRUTH.grad}</div>
+    <h4>Experience</h4><div><b style="font-weight:400">${TRUTH.company}</b> — ${TRUTH.role}<br>${TRUTH.dates}</div><div class="squig"></div><div class="squig"></div>
+    <h4>Skills</h4><div>${TRUTH.skills}</div></div>`;
+}
+
+function vReview(){
+  const fields = PF.map(f=>{const p=S.prof[f.k]||{v:"",src:"blank"};const cls=p.src==="resume"?"auto":p.src==="you"?"edit":"";
+    return `<div class="fld"><label for="pf-${f.k}">${f.l}</label><div><input class="inp ${cls}" id="pf-${f.k}" data-pf="${f.k}" value="${esc(p.v)}">
+    ${FLAGS[f.k]&&p.src==="resume"?`<div class="flag">⚠ ${FLAGS[f.k]}</div>`:""}${S.err[f.k]?`<div class="err">${S.err[f.k]}</div>`:""}</div></div>`;}).join("");
+  const bq = BQ.map(b=>{const p=S.prof[b.k];return `<div class="qbox"><label class="lab" for="bq-${b.k}">${b.l}</label>
+    <select class="inp ${p?"edit":""}" id="bq-${b.k}" data-bq="${b.k}" style="max-width:340px"><option value="">Choose…</option>${b.o.map(o=>`<option${p?.v===o?" selected":""}>${o}</option>`).join("")}</select>
+    ${S.err[b.k]?`<div class="err">${S.err[b.k]}</div>`:""}</div>`;}).join("");
+  return `<h2 class="title">${S.noResume?"Tell us about yourself":"Check what we read"}</h2>
+  <p class="sub">${S.noResume?"Fill this in once. We'll use it for every application.":"Compare with your resume and fix anything we got wrong. You'll only do this once."}</p>
+  ${S.noResume?"":`<div class="legend sk2"><span><span class="ac">Red</span> = read from your resume</span><span><span class="ed">Blue</span> = changed by you</span></div>`}
+  <div class="${S.noResume?"":"col2"}">
+    ${S.noResume?"":`<div><div class="lab" style="margin-bottom:6px">Your resume</div>${resumeCard()}</div>`}
+    <div><div class="lab" style="margin-bottom:6px">Your profile</div><div class="form" style="max-width:none">${fields}</div></div>
+  </div>
+  <hr class="sep">
+  <h3 style="font-size:24px;margin-bottom:4px">Questions most employers ask</h3>
+  <p class="sub">Answer these once. We'll reuse your answers on every application.</p>
+  ${bq}
+  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-review">${S.noResume?"Fill example":"Fix errors + answer questions"}</button><button class="btn main" data-act="save-review">Save profile and find jobs →</button></div>`;
+}
+
+function vJobs(){
+  const q=S.q.trim().toLowerCase();
+  const list=JOBS.filter(j=>(S.loc==="All"||j.loc===S.loc)&&(!q||(j.co+" "+j.t).toLowerCase().includes(q)));
+  if(!list.some(j=>j.id===S.sel) && list[0]) S.sel=list[0].id;
+  const j=J(S.sel); const a=S.apps[j.id];
+  const welcome = S.welcome ? `<div class="banner sk">Welcome back, ${esc(S.acct.name.split(" ")[0])}! Your profile is ready to use.</div>` : "";
+  return `${welcome}<h2 class="title">Find jobs</h2>
+  <p class="sub">Search every company at once. Your profile fills in each application for you.</p>
+  <div class="search"><label class="sr" for="jq">Search jobs</label><input class="inp" id="jq" placeholder="Search by role or company, e.g. “Software”" value="${esc(S.q)}">
+    <div class="row" role="group" aria-label="Location">${["All","Toronto","Remote"].map(l=>`<button class="chip${S.loc===l?" on":""}" data-act="loc" data-loc="${l}">${l}</button>`).join("")}</div></div>
+  <div class="jobs sk2">
+    <div class="jlist">${list.length?list.map(x=>`<button class="job${x.id===S.sel?" on":""}" data-act="sel" data-id="${x.id}">
+      <span>${x.t} — ${x.co}</span><small>${x.loc} · ${x.posted}${S.apps[x.id]?.submitted?' · <span class="okc">Applied ✓</span>':S.apps[x.id]?" · Draft saved":""}</small></button>`).join(""):`<p class="hint" style="padding:12px">No jobs match “${esc(S.q)}”. Try a different word.</p>`}</div>
+    <div class="jdet">${list.length?`<h3 style="font-size:26px">${j.t}</h3><div class="hint">${j.co} · ${j.loc} · ${j.kind}</div>
+      <ul>${j.d.map(x=>`<li>${x}</li>`).join("")}</ul>
+      <p class="hint" style="margin-top:12px">${j.q.length} role question${j.q.length>1?"s":""}. Everything else comes from your profile.</p>
+      <div class="actions left">${a?.submitted?`<span class="okc" style="font-size:20px">Applied ✓</span><button class="btn" data-act="nav" data-to="apps">See status</button>`
+        :`<button class="btn main" data-act="apply" data-id="${j.id}">${a?"Continue application →":"Apply →"}</button>`}</div>`:""}</div>
+  </div>`;
+}
+
+function stepper(n){
+  const names=["Your info","Resume","Questions","Review & submit"];
+  return `<ol class="steps">${names.map((x,i)=>`<li class="${i+1===n?"on":i+1<n?"done":""}"><span class="n">${i+1<n?"✓":i+1}</span>${x}</li>`).join("")}</ol>`;
+}
+function appTop(n){const j=J(S.cur);return `<button class="link hint" data-act="nav" data-to="jobs">← Back to jobs</button>
+  <h2 class="title" style="margin-top:6px">${j.t} @ ${j.co}</h2>${stepper(n)}`;}
+
+function valueHtml(k,v,src){
+  if(!v) return `<span class="empty">Not filled in</span>`;
+  const cls = src==="app"||src==="you"?"ed":"ac";
+  const tag = src==="app"?"changed for this job":src==="you"?"changed by you":"from your profile";
+  return `<span class="${cls}">${esc(v)}</span><span class="tag ${cls}">${tag}</span>`;
+}
+function editorRow(ctx,k){
+  const cur = ctx==="app"?appVal(k):profVal(k);
+  const id="ed-"+k;
+  const control = OPTS[k] ? `<select class="inp edit" id="${id}">${OPTS[k].map(o=>`<option${o===cur?" selected":""}>${o}</option>`).join("")}</select>`
+    : `<input class="inp edit" id="${id}" value="${esc(cur)}">`;
+  return `<div class="editor"><label class="sr" for="${id}">${LABEL[k]}</label>${control}
+    ${ctx==="app"?`<label class="check"><input type="checkbox" id="ed-also" checked> Also save to my profile, so future applications get it too</label>`:""}
+    <div class="row"><button class="btn" data-act="save-field" data-ctx="${ctx}" data-k="${k}">Save</button><button class="link" data-act="cancel-edit">Cancel</button></div></div>`;
+}
+function fieldRows(ctx,keys){
+  return keys.map(k=>{
+    let v,src;
+    if(ctx==="app"){ const a=app(); v=appVal(k); src=a.over[k]!==undefined?"app":(profSrc(k)==="you"&&S.later?"you":"prof"); }
+    else { v=profVal(k); src=profSrc(k)==="you"?"you":"prof"; }
+    const editing=S.editing===ctx+":"+k;
+    return `<div class="frow"><span>${LABEL[k]}</span><span class="v">${valueHtml(k,v,src)}</span>
+      ${editing?"":`<button class="link" data-act="edit" data-ctx="${ctx}" data-k="${k}">Edit</button>`}${editing?editorRow(ctx,k):""}</div>`;}).join("");
+}
+
+function vApp1(){
+  return `${appTop(1)}
+  <div class="legend sk2"><span><span class="ac">Red</span> = filled in from your profile</span><span><span class="ed">Blue</span> = changed by you</span><span>Nothing here needs retyping. Check it and fix anything that's off.</span></div>
+  ${APPF.map(g=>`<h3 style="font-size:22px;margin-top:12px">${g.g}</h3>${fieldRows("app",g.ks)}`).join("")}
+  ${S.err.app1?`<p class="err">${S.err.app1}</p>`:""}
+  <div class="actions"><button class="btn main" data-act="step" data-to="2">Next →</button></div>`;
+}
+function vApp2(){
+  const a=app();
+  return `${appTop(2)}
+  <p class="sub">Which resume should ${J(S.cur).co} see?</p>
+  <div class="files" role="radiogroup" aria-label="Resume">${S.resumes.map(r=>`<label class="file sk2" style="cursor:pointer"><input type="radio" name="pick" data-pick="${r.id}"${a.resume===r.id?" checked":""}>
+    <span class="ico">PDF</span><span class="nm">${esc(r.file)}</span><span class="hint">${esc(r.label||"No label")}</span></label>`).join("")||`<p class="hint">You haven't added a resume yet.</p>`}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="attach">📎 Upload a different resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
+  ${S.err.app2?`<p class="err">${S.err.app2}</p>`:""}
+  <div class="actions" style="justify-content:space-between"><button class="btn" data-act="step" data-to="1">← Back</button><button class="btn main" data-act="step" data-to="3">Next →</button></div>`;
+}
+function vApp3(){
+  const a=app(), j=J(S.cur);
+  return `${appTop(3)}
+  <p class="sub">${j.co} asks ${j.q.length} question${j.q.length>1?"s":""}. Answers you've given before are filled in for you.</p>
+  ${j.q.map(q=>{const ans=a.ans[q];const txt=QS[q].t.replace("{co}",j.co);const cls=ans?.src==="bank"?"auto":ans?.v?"edit":"";
+    return `<div class="qbox"><label class="lab" for="q-${q}">${esc(txt)}</label>
+    ${ans?.src==="bank"?`<span class="hint ac">↺ Reused from your ${esc(ans.from)} application. Edit it if you like.</span>`:""}
+    <textarea class="inp ${cls}" id="q-${q}" data-q="${q}">${esc(ans?.v??"")}</textarea>
+    ${S.err["q-"+q]?`<div class="err">${S.err["q-"+q]}</div>`:""}</div>`;}).join("")}
+  <label class="check"><input type="checkbox" id="savebank"${a.saveBank?" checked":""}> Save my answers so I can reuse them on other applications</label>
+  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-q">Fill example</button>
+    <span class="row"><button class="btn" data-act="step" data-to="2">← Back</button><button class="btn main" data-act="step" data-to="4">Next →</button></span></div>`;
+}
+function checks(){
+  const a=app(), j=J(S.cur);
+  const missing=[].concat(...APPF.map(g=>g.ks)).filter(k=>!appVal(k));
+  const qmiss=j.q.filter(q=>!a.ans[q]?.v?.trim());
+  return {info:!missing.length,missing,resume:!!a.resume||!S.resumes.length,q:!qmiss.length,qmiss};
+}
+function vApp4(){
+  const a=app(), j=J(S.cur), c=checks(); const r=S.resumes.find(x=>x.id===a.resume);
+  const item=(ok,title,lines,step)=>`<div class="rv sk2"><span class="mk ${ok?"okc":"ac"}">${ok?"☑":"☐"}</span><div><div>${title}</div><ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul></div><button class="link" data-act="step" data-to="${step}">Edit</button></div>`;
+  const all=c.info&&c.resume&&c.q;
+  return `${appTop(4)}
+  <p class="sub">Here's everything ${j.co} will get. Check it over, then submit.</p>
+  <div class="review">
+    ${item(c.info,"Basic info",c.info?[esc(appVal("name"))+" · "+esc(appVal("email")),esc(appVal("school"))+", "+esc(appVal("grad")),esc(appVal("role"))+" at "+esc(appVal("company"))]:["Missing: "+c.missing.map(k=>LABEL[k]).join(", ")],1)}
+    ${item(c.resume,"Resume",[r?esc(r.file):"No resume attached (optional for this job)"],2)}
+    ${item(c.q,"Questions",c.q?j.q.map(q=>esc(QS[q].t.replace("{co}",j.co))+" ✓"):["Still to answer: "+c.qmiss.length],3)}
+  </div>
+  <div class="actions" style="justify-content:space-between"><button class="btn" data-act="step" data-to="3">← Back</button>
+    <button class="btn main" data-act="submit"${all?"":" disabled"}>Submit application</button></div>
+  ${all?"":`<p class="err" style="text-align:right">Finish the unchecked sections to submit.</p>`}`;
+}
+function fmt(ms){const s=Math.max(1,Math.round(ms/1000));return Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s";}
+function vDone(){
+  const a=app(), j=J(S.cur);
+  const keys=[].concat(...APPF.map(g=>g.ks));
+  const auto=keys.filter(k=>a.over[k]===undefined&&appVal(k)).length;
+  const reused=j.q.filter(q=>a.ans[q]?.src==="bank").length;
+  const n=Object.values(S.apps).filter(x=>x.submitted).length;
+  return `<div class="big">Application sent ✓</div>
+  <p class="sub" style="margin-top:6px">${j.co} has your application for ${j.t}. We'll show updates in My applications.</p>
+  <div class="stats">
+    <div class="stat sk2"><span class="hint">Time to apply</span><b>${fmt(a.submitted-a.started)}</b></div>
+    <div class="stat sk2"><span class="hint">Filled in for you</span><b>${auto} / ${keys.length}</b></div>
+    <div class="stat sk2"><span class="hint">Answers reused</span><b>${reused} / ${j.q.length}</b></div>
+  </div>
+  <p class="hint">${n===1?"Next time will be faster: your profile and answers are saved.":`That's application #${n} from the same profile.`}</p>
+  <div class="actions left"><button class="btn main" data-act="nav" data-to="jobs">Apply to another job →</button><button class="btn" data-act="nav" data-to="apps">My applications</button></div>`;
+}
+function vApps(){
+  const rows=Object.values(S.apps).sort((a,b)=>(b.submitted||b.started)-(a.submitted||a.started));
+  return `<h2 class="title">My applications</h2><p class="sub">Every application you've made, in one place.</p>
+  ${rows.length?`<div class="tablewrap"><table><thead><tr><th>Company</th><th>Role</th><th>Sent</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(a=>{const j=J(a.job);return `<tr><td>${j.co}</td><td>${j.t}</td><td>${a.submitted?new Date(a.submitted).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"—"}</td>
+    <td><span class="tag ${a.submitted?"okc":""}">${a.submitted?(S.later?"Under review":"Submitted"):"Draft"}</span></td>
+    <td>${a.submitted?"":`<button class="link" data-act="apply" data-id="${a.job}">Continue</button>`}</td></tr>`;}).join("")}</tbody></table></div>`
+  :`<div class="sk2 box"><p>No applications yet.</p><button class="btn" data-act="nav" data-to="jobs">Find jobs →</button></div>`}`;
+}
+function vProfile(){
+  const bank=Object.entries(S.bank);
+  return `${S.later?`<div class="banner sk">6 months later…</div>`:""}
+  <h2 class="title">My profile</h2><p class="sub">Change something here and every future application uses it.</p>
+  <h3 style="font-size:22px">Contact</h3>${fieldRows("prof",ACCT.map(a=>a.k))}
+  <h3 style="font-size:22px;margin-top:14px">Education</h3>${fieldRows("prof",["school","degree","grad"])}
+  <h3 style="font-size:22px;margin-top:14px">Experience</h3>${fieldRows("prof",["company","role","dates","skills"])}
+  <div class="row"><button class="helper" data-act="fill-new-job">Fill example: now at Google</button></div>
+  <h3 style="font-size:22px;margin-top:14px">Eligibility</h3>${fieldRows("prof",["auth","spons","reloc","selfid"])}
+  <hr class="sep">
+  <h3 style="font-size:22px">Resumes</h3><p class="hint">Keep one per kind of job. Label them so you know which to send.</p>
+  ${fileList()}<div class="row" style="margin-top:10px"><button class="btn" data-act="attach">📎 Add a resume</button><button class="helper" data-act="sample-resume2">Use sample file</button></div>
+  <hr class="sep">
+  <h3 style="font-size:22px">Saved answers</h3>
+  ${bank.length?bank.map(([q,b])=>`<div class="qbox"><label class="lab" for="bk-${q}">${esc(QS[q].t)}</label><span class="hint">First written for ${esc(b.from)}</span>
+    <textarea class="inp edit" id="bk-${q}" data-bank="${q}">${esc(b.v)}</textarea></div>`).join(""):`<p class="hint">Answers you write in applications will show up here.</p>`}`;
+}
+
+const VIEWS={signup:vSignup,signin:vSignin,resume:vResume,review:vReview,jobs:vJobs,"app-1":vApp1,"app-2":vApp2,"app-3":vApp3,"app-4":vApp4,done:vDone,apps:vApps,profile:vProfile};
+
+function render(){
+  $("app").innerHTML = header() + `<div class="body">${VIEWS[S.screen]()}</div>`;
+  const j=S.cur?J(S.cur):null;
+  $("url").textContent = "workdayplus.app/" + ({signup:"join",signin:"sign-in",resume:"profile/resume",review:"profile/check",jobs:"jobs",apps:"my-applications",profile:"profile",done:"apply/"+(j?.id||"")+"/sent"}[S.screen] || "apply/"+(j?.id||"")+"/step-"+S.screen.slice(4));
+  $("jump").value=S.screen;
+  // notes
+  const n=NOTES[S.screen];
+  $("stage").classList.toggle("nonotes",!S.notes);
+  $("notes").hidden=!S.notes;
+  $("t-notes").setAttribute("aria-pressed",S.notes);
+  $("notes").innerHTML = `<div class="note"><div class="fr">${n.f}</div><h2>${n.h}</h2><ul>${n.li.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+   <div class="note map"><div class="fr">Flow</div><ol>${SCREENS.filter(s=>s.id!=="signin").map(s=>`<li class="${s.id===S.screen?"on":""}"><button data-act="jump" data-to="${s.id}">${s.name}</button></li>`).join("")}</ol>
+   <p style="margin:8px 0 0;font-size:15px">Ink: <span class="ac">red</span> filled for you · <span class="ed">blue</span> changed by you · <span class="okc">green</span> done</p></div>`;
+}
+
+/* ---------- actions ---------- */
+function readSignup(){ for(const k of ["name","email","phone","address","password"]) S.form[k]=$("su-"+k)?.value??S.form[k]; }
+const A = {
+  nav(d){ if(d.to!=="signin"&&d.to!=="signup"&&!S.signedIn){ return go("signin"); } S.welcome=false; go(d.to); },
+  jump(d){ seed(d.to); S.welcome=false; go(d.to); },
+  "fill-signup"(){ S.form={...S.form,...EX}; S.err={}; render(); },
+  signup(){
+    readSignup(); const f=S.form, e={};
+    for(const [k,m] of [["name","Enter your name."],["email","Enter your email."],["phone","Enter a phone number employers can call."],["address","Enter your address."],["password","Choose a password."]]) if(!f[k]?.trim()) e[k]=m;
+    if(f.email&&!/^\S+@\S+\.\S+$/.test(f.email)) e.email="That email is missing something. It should look like name@example.com.";
+    if(f.password&&f.password.length<6) e.password="Use at least 6 characters.";
+    S.err=e; if(Object.keys(e).length) return render();
+    S.acct={name:f.name.trim(),email:f.email.trim(),phone:f.phone.trim(),address:f.address.trim(),password:f.password};
+    S.signedIn=true; toast("Profile created. You won't need to make another account."); go("resume");
+  },
+  "fill-signin"(){ S.form.siemail=S.acct?.email||EX.email; S.form.sipassword=S.acct?.password||EX.password; render(); },
+  signin(){
+    const em=$("si-email").value.trim(), pw=$("si-password").value; S.form.siemail=em; S.form.sipassword=pw;
+    if(!S.acct){ S.err={si:"We couldn't find a profile with that email. Create one first."}; return render(); }
+    if(em.toLowerCase()!==S.acct.email.toLowerCase()||pw!==S.acct.password){ S.err={si:"That email and password don't match. Check for typos and try again."}; return render(); }
+    S.signedIn=true; S.welcome=S.later; go(S.later?"profile":"jobs"); if(S.later) toast("Welcome back! Your profile is just as you left it.");
+  },
+  signout(){ S.signedIn=false; S.form={}; go("signin"); },
+  attach(){ $("filepick").value=""; $("filepick").click(); },
+  "sample-resume"(){ addResume(S.resumes.length?"Jason_Statefarm_Resume_Data.pdf":"Jason_Statefarm_Resume.pdf", S.resumes.length?"Data roles":"Software roles"); },
+  "sample-resume2"(){ addResume("Jason_Statefarm_Resume_v"+(S.resumes.length+1)+".pdf",""); },
+  "rm-resume"(d){ S.resumes=S.resumes.filter(r=>r.id!=+d.id); for(const a of Object.values(S.apps)) if(a.resume==+d.id) a.resume=S.resumes[0]?.id??null; render(); },
+  template(){ toast("Template downloaded (prototype: no real file)."); },
+  "no-resume"(){ S.noResume=true; for(const f of PF) S.prof[f.k]={v:"",src:"blank"}; go("review"); },
+  "save-resume"(){
+    if(!S.resumes.length){ S.err={resume:"Attach a resume first, or choose “I don't have a resume”."}; return render(); }
+    S.noResume=false; S.parsing=true; render();
+    setTimeout(()=>{ S.parsing=false; for(const f of PF) if(!S.prof[f.k]||S.prof[f.k].src!=="you") S.prof[f.k]={v:PARSED[f.k],src:"resume"}; go("review"); },1400);
+  },
+  "fill-review"(){
+    for(const f of PF){ const p=S.prof[f.k]; if(!p||!p.v||p.v!==TRUTH[f.k]) S.prof[f.k]={v:TRUTH[f.k],src:"you"}; }
+    for(const b of BQ) if(!S.prof[b.k]) S.prof[b.k]={v:b.o[0],src:"you"};
+    S.err={}; render();
+  },
+  "save-review"(){
+    const e={};
+    for(const f of PF.filter(f=>f.k!=="skills"&&f.k!=="dates")) if(!S.prof[f.k]?.v?.trim()) e[f.k]="Please fill this in.";
+    for(const b of BQ) if(!b.opt&&!S.prof[b.k]?.v) e[b.k]="Please choose an answer.";
+    S.err=e; if(Object.keys(e).length){ render(); toast("A few things still need an answer."); return; }
+    toast("Profile saved. It will fill in every application."); go("jobs");
+  },
+  loc(d){ S.loc=d.loc; render(); },
+  sel(d){ S.sel=d.id; render(); },
+  apply(d){ startApp(d.id); S.welcome=false; go("app-1"); },
+  edit(d){ S.editing=d.ctx+":"+d.k; render(); $("ed-"+d.k)?.focus(); },
+  "cancel-edit"(){ S.editing=null; render(); },
+  "save-field"(d){
+    const v=$("ed-"+d.k).value.trim();
+    if(!v){ toast("This can't be empty."); return; }
+    if(d.ctx==="app"){ app().over[d.k]=v; if($("ed-also")?.checked){ setProf(d.k,v,"you"); toast("Saved here and in your profile."); } else toast("Changed for this application only."); }
+    else { setProf(d.k,v,"you"); toast("Profile updated. Future applications will use this."); }
+    S.editing=null; render();
+  },
+  step(d){
+    const to=+d.to, from=+S.screen.slice(4);
+    if(to>from){
+      if(from===1){ const miss=[].concat(...APPF.map(g=>g.ks)).filter(k=>!appVal(k)); if(miss.length){ S.err={app1:"Fill in: "+miss.map(k=>LABEL[k]).join(", ")+"."}; return render(); } }
+      if(from===3){ const j=J(S.cur), e={}; for(const q of j.q) if(!app().ans[q]?.v?.trim()) e["q-"+q]="Please answer this question."; if(Object.keys(e).length){ S.err=e; return render(); } }
+    }
+    go("app-"+to);
+  },
+  "fill-q"(){ const a=app(); for(const q of J(S.cur).q) if(!a.ans[q]?.v) a.ans[q]={v:EXA[q],src:"you"}; S.err={}; render(); },
+  "fill-new-job"(){ setProf("company","Google","you"); setProf("role","Software Engineer Intern","you"); setProf("dates","Jan – Apr 2027","you"); toast("Experience updated to Google."); render(); },
+  submit(){
+    const a=app(), j=J(S.cur);
+    a.submitted=Date.now(); a.status="Submitted";
+    if(a.saveBank) for(const q of j.q) if(QS[q].reuse && a.ans[q]?.v && (!S.bank[q] || a.ans[q].src!=="bank")) S.bank[q]={v:a.ans[q].v,from:a.ans[q].src==="bank"?a.ans[q].from:j.co};
+    go("done");
+  }
+};
+function addResume(file,label){ S.resumes.push({id:uid++,file,label}); S.err={};
+  if(S.screen==="app-2" && app()) app().resume=S.resumes.at(-1).id; render(); toast("Added "+file); }
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; e.preventDefault(); A[b.dataset.act]?.(b.dataset);});
+document.addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.matches("#su-password,#si-password")){ A[e.target.id==="su-password"?"signup":"signin"](); }});
+document.addEventListener("input",e=>{
+  const t=e.target, d=t.dataset;
+  if(d.pf){ S.prof[d.pf]={v:t.value,src:"you"}; t.classList.remove("auto"); t.classList.add("edit"); const fl=t.parentElement.querySelector(".flag"); if(fl) fl.remove(); }
+  else if(d.q){ app().ans[d.q]={...app().ans[d.q],v:t.value,src:"you"}; t.classList.remove("auto"); t.classList.add("edit"); }
+  else if(d.label){ const r=S.resumes.find(r=>r.id==+d.label); if(r) r.label=t.value; }
+  else if(d.bank){ S.bank[d.bank].v=t.value; }
+  else if(t.id==="jq"){ S.q=t.value; const pos=t.selectionStart; render(); const n=$("jq"); n.focus(); n.setSelectionRange(pos,pos); }
+  else if(t.id?.startsWith("su-")){ S.form[t.id.slice(3)]=t.value; }
+});
+document.addEventListener("change",e=>{
+  const t=e.target, d=t.dataset;
+  if(d.bq){ S.prof[d.bq]=t.value?{v:t.value,src:"you"}:undefined; if(!t.value) delete S.prof[d.bq]; t.classList.toggle("edit",!!t.value); }
+  else if(d.pick){ app().resume=+d.pick; }
+  else if(t.id==="savebank"){ app().saveBank=t.checked; }
+  else if(t.id==="filepick" && t.files[0]){ addResume(t.files[0].name, S.screen==="resume"&&!S.resumes.length?"Software roles":""); }
+});
+$("jump").innerHTML = SCREENS.map(s=>`<option value="${s.id}">${s.n} · ${s.name}</option>`).join("");
+$("jump").addEventListener("change",e=>A.jump({to:e.target.value}));
+$("t-notes").addEventListener("click",()=>{S.notes=!S.notes;render();});
+$("t-reset").addEventListener("click",()=>{S=fresh();uid=1;render();toast("Reset. Ready for the next participant.");});
+$("t-later").addEventListener("click",()=>{ if(!S.acct) seed("jobs"); S.later=true; S.signedIn=false; S.form={}; go("signin"); toast("Six months have passed. The user signs back in."); });
+render();
+</script>
+
+</body>
+</html>
