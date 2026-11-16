@@ -241,6 +241,7 @@ const NOTES = {
   signup:{h:"Create a profile, once",f:"Storyboard frame 1",li:[
     "One account for every company on Workday++. No separate login per employer.",
     "Task cue: “You've found a job you like. Make an account.”",
+    "Clicking an empty field fills it in, so testers don't have to type.",
     "Watch: do they understand this replaces per-company accounts?"]},
   signin:{h:"Same login, months later",f:"Storyboard frame 8",li:[
     "The returning user signs in with the same email and password from frame 1.",
@@ -335,15 +336,14 @@ function header(){
 
 function vSignup(){
   const f=S.form, e=S.err;
-  const row=(k,l,type="text",ac="")=>`<div class="fld"><label for="su-${k}">${l}</label><div><input class="inp" id="su-${k}" type="${type}" autocomplete="${ac}" value="${esc(f[k]??"")}">${e[k]?`<div class="err">${e[k]}</div>`:""}</div></div>`;
+  const row=(k,l,type="text",ac="")=>`<div class="fld"><label for="su-${k}">${l}</label><div><input class="inp" id="su-${k}" type="${type}" autocomplete="${ac}" placeholder="Click to fill in" value="${esc(f[k]??"")}">${e[k]?`<div class="err">${e[k]}</div>`:""}</div></div>`;
   return `<h2 class="title">Create your profile</h2>
   <p class="sub">You only do this once. Every company on Workday++ uses this same profile.</p>
   <div class="sk box" style="max-width:600px"><div class="form">
     ${row("name","Name","text","name")}${row("email","Email","email","email")}${row("phone","Phone","tel","tel")}
     ${row("address","Address","text","street-address")}${row("password","Password","password","new-password")}
   </div>
-  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-signup">Fill example</button>
-  <button class="btn main" data-act="signup">Create profile →</button></div></div>
+  <div class="actions"><button class="btn main" data-act="signup">Create profile →</button></div></div>
   <p class="hint" style="margin-top:14px">Already have a profile? <button class="link" data-act="nav" data-to="signin">Sign in</button></p>`;
 }
 
@@ -353,12 +353,11 @@ function vSignin(){
   <h2 class="title">Welcome back</h2>
   <p class="sub">Sign in once to apply to any company. Same email and password as when you made your profile.</p>
   <div class="sk box" style="max-width:520px"><div class="form">
-    <div class="fld"><label for="si-email">Email</label><input class="inp" id="si-email" type="email" autocomplete="email" value="${esc(f.siemail??"")}"></div>
-    <div class="fld"><label for="si-password">Password</label><input class="inp" id="si-password" type="password" autocomplete="current-password" value="${esc(f.sipassword??"")}"></div>
+    <div class="fld"><label for="si-email">Email</label><input class="inp" id="si-email" type="email" autocomplete="email" placeholder="Click to fill in" value="${esc(f.siemail??"")}"></div>
+    <div class="fld"><label for="si-password">Password</label><input class="inp" id="si-password" type="password" autocomplete="current-password" placeholder="Click to fill in" value="${esc(f.sipassword??"")}"></div>
     ${S.err.si?`<div class="err">${S.err.si}</div>`:""}
   </div>
-  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-signin">Fill example</button>
-  <button class="btn main" data-act="signin">Sign in →</button></div></div>
+  <div class="actions"><button class="btn main" data-act="signin">Sign in →</button></div></div>
   ${!S.acct?`<p class="hint" style="margin-top:14px">No profile yet? <button class="link" data-act="nav" data-to="signup">Create one</button></p>`:""}`;
 }
 
@@ -399,7 +398,7 @@ function resumeCard(){
 
 function vReview(){
   const fields = PF.map(f=>{const p=S.prof[f.k]||{v:"",src:"blank"};const cls=p.src==="resume"?"auto":p.src==="you"?"edit":"";
-    return `<div class="fld"><label for="pf-${f.k}">${f.l}</label><div><input class="inp ${cls}" id="pf-${f.k}" data-pf="${f.k}" value="${esc(p.v)}">
+    return `<div class="fld"><label for="pf-${f.k}">${f.l}</label><div><input class="inp ${cls}" id="pf-${f.k}" data-pf="${f.k}" placeholder="Click to fill in" value="${esc(p.v)}">
     ${FLAGS[f.k]&&p.src==="resume"?`<div class="flag">⚠ ${FLAGS[f.k]}</div>`:""}${S.err[f.k]?`<div class="err">${S.err[f.k]}</div>`:""}</div></div>`;}).join("");
   const bq = BQ.map(b=>{const p=S.prof[b.k];return `<div class="qbox"><label class="lab" for="bq-${b.k}">${b.l}</label>
     <select class="inp ${p?"edit":""}" id="bq-${b.k}" data-bq="${b.k}" style="max-width:340px"><option value="">Choose…</option>${b.o.map(o=>`<option${p?.v===o?" selected":""}>${o}</option>`).join("")}</select>
@@ -495,11 +494,10 @@ function vApp3(){
   ${j.q.map(q=>{const ans=a.ans[q];const txt=QS[q].t.replace("{co}",j.co);const cls=ans?.src==="bank"?"auto":ans?.v?"edit":"";
     return `<div class="qbox"><label class="lab" for="q-${q}">${esc(txt)}</label>
     ${ans?.src==="bank"?`<span class="hint ac">↺ Reused from your ${esc(ans.from)} application. Edit it if you like.</span>`:""}
-    <textarea class="inp ${cls}" id="q-${q}" data-q="${q}">${esc(ans?.v??"")}</textarea>
+    <textarea class="inp ${cls}" id="q-${q}" data-q="${q}" placeholder="Click to fill in your answer">${esc(ans?.v??"")}</textarea>
     ${S.err["q-"+q]?`<div class="err">${S.err["q-"+q]}</div>`:""}</div>`;}).join("")}
   <label class="check"><input type="checkbox" id="savebank"${a.saveBank?" checked":""}> Save my answers so I can reuse them on other applications</label>
-  <div class="actions" style="justify-content:space-between"><button class="helper" data-act="fill-q">Fill example</button>
-    <span class="row"><button class="btn" data-act="step" data-to="2">← Back</button><button class="btn main" data-act="step" data-to="4">Next →</button></span></div>`;
+  <div class="actions"><span class="row"><button class="btn" data-act="step" data-to="2">← Back</button><button class="btn main" data-act="step" data-to="4">Next →</button></span></div>`;
 }
 function checks(){
   const a=app(), j=J(S.cur);
@@ -661,6 +659,19 @@ function addResume(file,label){ S.resumes.push({id:uid++,file,label}); S.err={};
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; e.preventDefault(); A[b.dataset.act]?.(b.dataset);});
 document.addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.matches("#su-password,#si-password")){ A[e.target.id==="su-password"?"signup":"signin"](); }});
+// Click-to-fill: an empty field gets its example value as soon as it is clicked or tabbed into.
+document.addEventListener("focusin",e=>{
+  const t=e.target; if(!t.matches?.("input.inp,textarea.inp")||t.value) return;
+  let v=null;
+  if(t.id.startsWith("su-")){ v=EX[t.id.slice(3)]; if(v!=null) S.form[t.id.slice(3)]=v; }
+  else if(t.id==="si-email"){ v=S.acct?.email||EX.email; S.form.siemail=v; }
+  else if(t.id==="si-password"){ v=S.acct?.password||EX.password; S.form.sipassword=v; }
+  else if(t.dataset.pf){ v=TRUTH[t.dataset.pf]; S.prof[t.dataset.pf]={v,src:"you"}; t.classList.add("edit"); }
+  else if(t.dataset.q){ const q=t.dataset.q, a=app(); v=EXA[q].replace("work here",J(S.cur).co); a.ans[q]={v,src:"you"}; t.classList.add("edit"); }
+  if(v==null) return;
+  t.value=v; const fe=t.closest(".fld,.qbox")?.querySelector(".err"); if(fe) fe.remove();
+  if(t.setSelectionRange && t.type!=="email") try{t.setSelectionRange(v.length,v.length);}catch(_){}
+});
 document.addEventListener("input",e=>{
   const t=e.target, d=t.dataset;
   if(d.pf){ S.prof[d.pf]={v:t.value,src:"you"}; t.classList.remove("auto"); t.classList.add("edit"); const fl=t.parentElement.querySelector(".flag"); if(fl) fl.remove(); }
